@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pareamento — Liga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d1420;
+    --panel:#161f2e;
+    --panel-2:#1d2939;
+    --line:#2a3547;
+    --gold:#d4a24e;
+    --gold-dim:#8a6a34;
+    --teal:#3fa796;
+    --red:#b9564b;
+    --text:#e9ecf1;
+    --text-dim:#8b96a8;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100svh;}
+  body{padding-bottom:40px;}
+  h1,h2,h3{font-family:'Bebas Neue',system-ui,sans-serif; letter-spacing:0.03em; margin:0;}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 8px;}
+
+  header.top{padding:22px 16px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:linear-gradient(180deg,var(--ink) 80%,transparent);z-index:5;}
+  header.top .eyebrow{color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px;}
+  header.top h1{font-size:34px;color:var(--text);}
+  header.top .sub{color:var(--text-dim);font-size:13px;margin-top:4px;}
+
+  nav.tabs{display:flex;gap:6px;max-width:560px;margin:14px auto 0;padding:0 16px;}
+  nav.tabs button{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text-dim);font-family:'Inter';font-weight:600;font-size:13px;padding:10px 6px;border-radius:10px;cursor:pointer;transition:.15s;}
+  nav.tabs button.active{background:var(--gold);color:#1a1305;border-color:var(--gold);}
+
+  section.view{display:none;}
+  section.view.active{display:block;}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+  .card h2{font-size:20px;color:var(--gold);margin-bottom:10px;}
+
+  input[type=text]{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:12px 12px;border-radius:10px;font-size:15px;font-family:'Inter';}
+  input[type=text]:focus{outline:2px solid var(--gold-dim);}
+  .row{display:flex;gap:8px;}
+  .row input{flex:1;}
+
+  button.primary{background:var(--gold);color:#1a1305;border:none;padding:12px 16px;border-radius:10px;font-weight:800;font-size:14.5px;cursor:pointer;letter-spacing:0.01em;}
+  button.primary:disabled{opacity:0.35;cursor:not-allowed;}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text-dim);padding:10px 14px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;}
+  button.danger{background:transparent;border:1px solid var(--red);color:var(--red);padding:7px 10px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
+
+  ul.plist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  ul.plist li{display:flex;justify-content:space-between;align-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px;}
+
+  .empty{color:var(--text-dim);font-size:13.5px;text-align:center;padding:22px 10px;}
+
+  .pairing{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .pairing .vs-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .pairing .p-name{flex:1;font-weight:700;font-size:15px;}
+  .pairing .p-name.tag-win{color:var(--teal);}
+  .pairing .vs{font-family:'JetBrains Mono';color:var(--text-dim);font-size:13px;}
+  .pairing .choices{display:flex;gap:6px;}
+  .pairing .choices button{flex:1;background:var(--ink);border:1px solid var(--line);color:var(--text-dim);padding:9px 4px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
+  .pairing .choices button.picked-win{background:var(--teal);border-color:var(--teal);color:#08211d;}
+  .bye-note{font-family:'JetBrains Mono';font-size:13px;color:var(--gold);text-align:center;padding:8px;border:1px dashed var(--gold-dim);border-radius:10px;margin-bottom:10px;}
+
+  table.standings{width:100%;border-collapse:collapse;font-size:13.5px;}
+  table.standings th{text-align:left;color:var(--text-dim);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:0.06em;padding:6px 4px;border-bottom:1px solid var(--line);}
+  table.standings td{padding:9px 4px;border-bottom:1px solid var(--line);}
+  table.standings tr:first-child td{color:var(--gold);font-weight:800;}
+  .pos{font-family:'JetBrains Mono';color:var(--text-dim);width:22px;}
+  .pts{font-family:'JetBrains Mono';font-weight:700;color:var(--text);text-align:right;}
+
+  .hist-round{margin-bottom:14px;}
+  .hist-round h3{font-size:15px;color:var(--text-dim);font-family:'Inter';font-weight:700;margin-bottom:6px;}
+  .hist-line{font-size:13.5px;font-family:'JetBrains Mono';padding:6px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;}
+  .hist-line .w{color:var(--teal);}
+
+  .settings-row{display:flex;gap:10px;margin-top:4px;}
+  .settings-field{flex:1;}
+  .settings-field label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:5px;font-weight:600;}
+  .suggestion{margin-top:12px;padding:10px 12px;background:var(--panel);border:1px dashed var(--gold-dim);border-radius:10px;font-size:13px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .suggestion button{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:6px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  input[type=number]{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:11px 12px;border-radius:10px;font-size:15px;font-family:'JetBrains Mono';}
+  input[type=number]:focus{outline:2px solid var(--gold-dim);}
+
+  .timer{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;text-align:center;}
+  .timer .clock{font-family:'JetBrains Mono';font-size:38px;font-weight:600;letter-spacing:0.02em;color:var(--text);margin-bottom:10px;}
+  .timer.low .clock{color:var(--red);}
+  .timer.done .clock{color:var(--red);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  .timer .tbtns{display:flex;gap:6px;}
+  .timer .tbtns button{flex:1;background:var(--ink);border:1px solid var(--line);color:var(--text);padding:9px 4px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
+  .timer .tbtns button.start{background:var(--teal);border-color:var(--teal);color:#08211d;}
+
+  footer.actions{max-width:560px;margin:6px auto 0;padding:0 16px;display:flex;gap:8px;}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gold);color:#1a1305;padding:10px 18px;border-radius:30px;font-weight:700;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="eyebrow" id="round-eyebrow">Rodada —</div>
+  <h1>Pareamento</h1>
+  <div class="sub" id="header-sub">Cadastre os jogadores pra abrir a primeira rodada.</div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="jogadores" class="active">Jogadores</button>
+  <button data-tab="rodada">Rodada</button>
+  <button data-tab="classificacao">Classificação</button>
+  <button data-tab="historico">Histórico</button>
+</nav>
+
+<div class="wrap">
+
+  <section class="view active" id="view-jogadores">
+    <div class="card">
+      <h2>Configurações da liga</h2>
+      <div class="settings-row">
+        <div class="settings-field">
+          <label for="input-round-minutes">Tempo por rodada (min)</label>
+          <input type="number" id="input-round-minutes" min="1" max="180" value="30">
+        </div>
+        <div class="settings-field">
+          <label for="input-max-rounds">Máx. de rodadas</label>
+          <input type="number" id="input-max-rounds" min="1" max="99" placeholder="sem limite">
+        </div>
+      </div>
+      <div id="round-suggestion" class="suggestion"></div>
+      <button class="danger" id="btn-reset-league" style="width:100%;margin-top:12px;padding:10px;">Zerar liga (apaga jogadores e histórico)</button>
+    </div>
+    <div class="card">
+      <h2>Novo jogador</h2>
+      <div class="row">
+        <input type="text" id="input-name" placeholder="Nome" maxlength="30">
+        <button class="primary" id="btn-add">Add</button>
+      </div>
+      <ul class="plist" id="player-list"></ul>
+    </div>
+  </section>
+
+  <section class="view" id="view-rodada">
+    <div class="card" id="rodada-card"></div>
+  </section>
+
+  <section class="view" id="view-classificacao">
+    <div class="card">
+      <h2>Classificação</h2>
+      <div id="standings-wrap"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-historico">
+    <div class="card">
+      <h2>Histórico</h2>
+      <div id="history-wrap"></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'onepiece-liga-state-v1';
+const DEFAULT_SETTINGS = { roundMinutes: 30, maxRounds: null };
+let state = { players: [], currentRound: 0, roundActive: null, history: [], settings: {...DEFAULT_SETTINGS} };
+let timerInterval = null;
+
+function uid(){ return 'p' + Math.random().toString(36).slice(2,9); }
+
+async function loadState(){
+  try{
+    const r = await window.storage.get(STORAGE_KEY, false);
+    if(r && r.value){
+      const parsed = JSON.parse(r.value);
+      state = { ...state, ...parsed, settings: { ...DEFAULT_SETTINGS, ...(parsed.settings||{}) } };
+    }
+  }catch(e){ /* nada salvo ainda */ }
+  document.getElementById('input-round-minutes').value = state.settings.roundMinutes;
+  document.getElementById('input-max-rounds').value = state.settings.maxRounds ?? '';
+  renderAll();
+  startTicker();
+}
+async function saveState(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(state), false); }
+  catch(e){ console.error('storage falhou', e); }
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1400);
+}
+
+// ---------- TABS ----------
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('section.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- CONFIGURAÇÕES ----------
+document.getElementById('input-round-minutes').addEventListener('change', e=>{
+  const v = Math.max(1, parseInt(e.target.value)||30);
+  state.settings.roundMinutes = v; e.target.value = v;
+  saveState();
+});
+document.getElementById('input-max-rounds').addEventListener('change', e=>{
+  const raw = e.target.value.trim();
+  state.settings.maxRounds = raw ? Math.max(1, parseInt(raw)) : null;
+  if(raw) e.target.value = state.settings.maxRounds;
+  saveState(); renderHeader(); renderRodada();
+});
+document.getElementById('btn-reset-league').addEventListener('click', ()=>{
+  if(state.players.length===0 && state.history.length===0){ toast('Já tá vazio'); return; }
+  const ok = confirm('Isso apaga TODOS os jogadores, pontos e histórico dessa liga. Não tem como desfazer. Confirma?');
+  if(!ok) return;
+  state.players = [];
+  state.currentRound = 0;
+  state.roundActive = null;
+  state.history = [];
+  saveState(); renderAll();
+  toast('Liga zerada');
+});
+
+// ---------- JOGADORES ----------
+document.getElementById('btn-add').addEventListener('click', addPlayer);
+document.getElementById('input-name').addEventListener('keydown', e=>{ if(e.key==='Enter') addPlayer(); });
+
+function addPlayer(){
+  const input = document.getElementById('input-name');
+  const name = input.value.trim();
+  if(!name) return;
+  state.players.push({ id: uid(), name, points:0, wins:0, losses:0, byes:0, opponents:[] });
+  input.value='';
+  saveState(); renderAll();
+}
+function removePlayer(id){
+  if(state.roundActive){ toast('Termine a rodada atual antes de remover jogadores'); return; }
+  const p = state.players.find(x=>x.id===id);
+  if(p && !confirm('Remover ' + p.name + '? Isso apaga o histórico de pontos dele.')) return;
+  state.players = state.players.filter(p=>p.id!==id);
+  saveState(); renderAll();
+}
+
+function suggestedRounds(n){
+  if(n < 2) return 0;
+  return Math.max(3, Math.ceil(Math.log2(n)));
+}
+function renderSuggestion(){
+  const wrap = document.getElementById('round-suggestion');
+  const n = state.players.length;
+  const sug = suggestedRounds(n);
+  if(sug === 0){ wrap.innerHTML = ''; return; }
+  const applied = state.settings.maxRounds === sug;
+  wrap.innerHTML = `<span>Sugestão pra ${n} jogador(es): <strong style="color:var(--gold)">${sug} rodadas</strong></span>`;
+  if(!applied){
+    const btn = document.createElement('button');
+    btn.textContent = 'Usar';
+    btn.onclick = ()=>{
+      state.settings.maxRounds = sug;
+      document.getElementById('input-max-rounds').value = sug;
+      saveState(); renderSuggestion(); renderHeader(); renderRodada();
+    };
+    wrap.appendChild(btn);
+  }
+}
+
+function renderPlayerList(){
+  const ul = document.getElementById('player-list');
+  ul.innerHTML='';
+  if(state.players.length===0){
+    ul.innerHTML = '<div class="empty">Nenhum jogador ainda.</div>';
+    return;
+  }
+  state.players.forEach(p=>{
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${escapeHtml(p.name)}</span>`;
+    const del = document.createElement('button');
+    del.className='danger'; del.textContent='Remover';
+    del.onclick = ()=>removePlayer(p.id);
+    li.appendChild(del);
+    ul.appendChild(li);
+  });
+}
+
+// ---------- PAREAMENTO SUÍÇO ----------
+function startRound(){
+  if(state.players.length < 2){ toast('Precisa de pelo menos 2 jogadores'); return; }
+  if(state.roundActive) return;
+  if(state.settings.maxRounds && state.currentRound >= state.settings.maxRounds){
+    toast('Liga já atingiu o máximo de ' + state.settings.maxRounds + ' rodadas'); return;
+  }
+
+  // ordena por pontos desc, empate = aleatório (embaralha antes)
+  let pool = [...state.players].sort(()=>Math.random()-0.5);
+  pool.sort((a,b)=> b.points - a.points);
+
+  const pairings = [];
+  let byePlayer = null;
+
+  // se for ímpar, escolhe quem folga ANTES de parear, priorizando quem nunca folgou ainda
+  if(pool.length % 2 !== 0){
+    let byeIdx = -1;
+    for(let i=pool.length-1;i>=0;i--){ if(pool[i].byes===0){ byeIdx=i; break; } }
+    if(byeIdx===-1) byeIdx = pool.length-1; // todo mundo já folgou, pega o último da fila mesmo
+    byePlayer = pool.splice(byeIdx,1)[0];
+  }
+
+  const used = new Set();
+
+  while(pool.length > 0){
+    const p = pool.shift();
+    if(used.has(p.id)) continue;
+    // acha o mais próximo em pontos que ainda não jogou contra ele
+    let idx = pool.findIndex(o => !p.opponents.includes(o.id) && !used.has(o.id));
+    if(idx === -1){
+      // ninguém livre sem repetir: pega o próximo disponível mesmo repetindo
+      idx = pool.findIndex(o => !used.has(o.id));
+    }
+    if(idx === -1){
+      // sobrou sozinho (não devia acontecer já que ímpar foi tratado acima) -> vira bye extra
+      byePlayer = byePlayer || p;
+      used.add(p.id);
+      continue;
+    }
+    const opp = pool[idx];
+    pool.splice(idx,1);
+    used.add(p.id); used.add(opp.id);
+    pairings.push({ aId:p.id, aName:p.name, bId:opp.id, bName:opp.name, result:null });
+  }
+
+  state.currentRound += 1;
+  const totalSeconds = state.settings.roundMinutes * 60;
+  state.roundActive = {
+    round: state.currentRound, pairings,
+    byeId: byePlayer ? byePlayer.id : null, byeName: byePlayer ? byePlayer.name : null,
+    timer: { totalSeconds, remainingSeconds: totalSeconds, running:false, endAt:null }
+  };
+  saveState(); renderAll();
+}
+
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+}
+function beep(){
+  if(!audioCtx) return;
+  try{
+    [0,0.25,0.5].forEach(delay=>{
+      const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+      osc.type='square'; osc.frequency.value=880;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime+delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+delay+0.2);
+      osc.start(audioCtx.currentTime+delay); osc.stop(audioCtx.currentTime+delay+0.22);
+    });
+  }catch(e){ /* áudio indisponível */ }
+}
+function notifyTimeUp(){
+  beep();
+  if(navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
+  toast('⏱ Tempo esgotado!');
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification('Tempo esgotado', { body: 'Rodada ' + (state.roundActive?state.roundActive.round:'') + ' — tempo acabou.' }); }catch(e){}
+  }
+}
+function askNotificationPermission(){
+  if('Notification' in window && Notification.permission === 'default'){
+    Notification.requestPermission();
+  }
+}
+
+// ---------- CRONÔMETRO ----------
+function startTimer(){
+  const t = state.roundActive.timer;
+  if(t.running || t.remainingSeconds<=0) return;
+  unlockAudio();
+  askNotificationPermission();
+  t.endAt = Date.now() + t.remainingSeconds*1000;
+  t.running = true;
+  saveState(); renderRodada();
+}
+function pauseTimer(){
+  const t = state.roundActive.timer;
+  if(!t.running) return;
+  t.remainingSeconds = Math.max(0, Math.round((t.endAt - Date.now())/1000));
+  t.running = false; t.endAt = null;
+  saveState(); renderRodada();
+}
+function resetTimer(){
+  const t = state.roundActive.timer;
+  t.remainingSeconds = t.totalSeconds; t.running = false; t.endAt = null;
+  saveState(); renderRodada();
+}
+function fmtClock(sec){
+  const m = Math.floor(sec/60), s = sec%60;
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+function startTicker(){
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    if(!state.roundActive || !state.roundActive.timer || !state.roundActive.timer.running) return;
+    const t = state.roundActive.timer;
+    const remaining = Math.max(0, Math.round((t.endAt - Date.now())/1000));
+    const clockEl = document.querySelector('.timer .clock');
+    const timerEl = document.querySelector('.timer');
+    if(remaining !== t.remainingSeconds){
+      t.remainingSeconds = remaining;
+      if(clockEl) clockEl.textContent = fmtClock(remaining);
+      if(timerEl) timerEl.classList.toggle('low', remaining>0 && remaining<=60);
+      if(remaining<=0){
+        t.running = false; t.endAt = null;
+        saveState();
+        if(timerEl){ timerEl.classList.remove('low'); timerEl.classList.add('done'); }
+        notifyTimeUp();
+        renderRodada();
+      }
+    }
+  }, 1000);
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && state.roundActive && state.roundActive.timer && state.roundActive.timer.running){
+    const t = state.roundActive.timer;
+    const remaining = Math.max(0, Math.round((t.endAt - Date.now())/1000));
+    if(remaining <= 0){
+      t.running = false; t.endAt = null; t.remainingSeconds = 0;
+      saveState(); notifyTimeUp(); renderRodada();
+    }
+  }
+});
+
+function pickResult(pairIdx, result){
+  state.roundActive.pairings[pairIdx].result = result; // 'a' | 'b'
+  saveState(); renderRodada();
+}
+
+function finishRound(){
+  const ra = state.roundActive;
+  if(!ra) return;
+  const pending = ra.pairings.some(p=>p.result===null);
+  if(pending){ toast('Falta marcar o resultado de alguma partida'); return; }
+
+  ra.pairings.forEach(p=>{
+    const a = state.players.find(x=>x.id===p.aId);
+    const b = state.players.find(x=>x.id===p.bId);
+    a.opponents.push(b.id); b.opponents.push(a.id);
+    if(p.result==='a'){ a.points+=3; a.wins++; b.losses++; }
+    else { b.points+=3; b.wins++; a.losses++; }
+  });
+  if(ra.byeId){
+    const bp = state.players.find(x=>x.id===ra.byeId);
+    bp.points += 3; bp.byes += 1;
+  }
+
+  state.history.unshift({
+    round: ra.round,
+    pairings: ra.pairings.map(p=>({...p})),
+    byeId: ra.byeId, byeName: ra.byeName
+  });
+  state.roundActive = null;
+  saveState(); renderAll();
+  toast('Rodada ' + ra.round + ' encerrada');
+}
+
+function renderRodada(){
+  const box = document.getElementById('rodada-card');
+  box.innerHTML='';
+  const h = document.createElement('h2');
+  h.textContent = state.roundActive ? 'Rodada ' + state.roundActive.round : 'Nova rodada';
+  box.appendChild(h);
+
+  if(!state.roundActive){
+    const atMax = state.settings.maxRounds && state.currentRound >= state.settings.maxRounds;
+    const p = document.createElement('div');
+    p.className='empty';
+    p.textContent = atMax
+      ? 'Liga encerrada — ' + state.settings.maxRounds + ' rodada(s) concluída(s). Confira a Classificação.'
+      : (state.players.length < 2
+        ? 'Cadastre pelo menos 2 jogadores na aba Jogadores.'
+        : 'Toque em "Abrir rodada" pra parear todo mundo pelos pontos atuais.');
+    box.appendChild(p);
+    if(!atMax){
+      const btn = document.createElement('button');
+      btn.className='primary'; btn.style.marginTop='12px'; btn.style.width='100%';
+      btn.textContent='Abrir rodada';
+      btn.disabled = state.players.length < 2;
+      btn.onclick = startRound;
+      box.appendChild(btn);
+    }
+    return;
+  }
+
+  const t = state.roundActive.timer;
+  if(t){
+    const tEl = document.createElement('div');
+    tEl.className = 'timer' + (t.remainingSeconds<=0 ? ' done' : (t.remainingSeconds<=60 ? ' low' : ''));
+    const hint = (!t.running && t.remainingSeconds===t.totalSeconds)
+      ? '<div style="font-size:13px;color:var(--text-dim);margin-bottom:10px;">Toque em Iniciar quando todo mundo estiver na mesa</div>' : '';
+    tEl.innerHTML = `
+      ${hint}
+      <div class="clock">${fmtClock(t.remainingSeconds)}</div>
+      <div class="tbtns">
+        <button class="${!t.running?'start':''}" id="timer-toggle">${t.running ? 'Pausar' : (t.remainingSeconds<=0?'Tempo esgotado':'Iniciar')}</button>
+        <button id="timer-reset">Zerar</button>
+      </div>
+    `;
+    box.appendChild(tEl);
+    document.getElementById('timer-toggle').onclick = ()=>{ t.running ? pauseTimer() : startTimer(); };
+    document.getElementById('timer-toggle').disabled = t.remainingSeconds<=0;
+    document.getElementById('timer-reset').onclick = resetTimer;
+  }
+
+  if(state.roundActive.byeId){
+    const bye = document.createElement('div');
+    bye.className='bye-note';
+    bye.textContent = escapeHtml(state.roundActive.byeName) + ' folga nesta rodada (ganha 3 pts direto)';
+    box.appendChild(bye);
+  }
+
+  state.roundActive.pairings.forEach((p, idx)=>{
+    const el = document.createElement('div');
+    el.className='pairing';
+    el.innerHTML = `
+      <div class="vs-row">
+        <span class="p-name ${p.result==='a'?'tag-win':''}">${escapeHtml(p.aName)}</span>
+        <span class="vs">VS</span>
+        <span class="p-name ${p.result==='b'?'tag-win':''}">${escapeHtml(p.bName)}</span>
+      </div>
+      <div class="choices">
+        <button data-r="a" class="${p.result==='a'?'picked-win':''}">${escapeHtml(p.aName)} venceu</button>
+        <button data-r="b" class="${p.result==='b'?'picked-win':''}">${escapeHtml(p.bName)} venceu</button>
+      </div>
+    `;
+    el.querySelectorAll('button[data-r]').forEach(btn=>{
+      btn.onclick = ()=>pickResult(idx, btn.dataset.r);
+    });
+    box.appendChild(el);
+  });
+
+  const finBtn = document.createElement('button');
+  finBtn.className='primary'; finBtn.style.width='100%'; finBtn.style.marginTop='6px';
+  finBtn.textContent='Encerrar rodada';
+  finBtn.onclick = finishRound;
+  box.appendChild(finBtn);
+}
+
+// ---------- CLASSIFICAÇÃO ----------
+function renderStandings(){
+  const wrap = document.getElementById('standings-wrap');
+  if(state.players.length===0){ wrap.innerHTML='<div class="empty">Sem jogadores ainda.</div>'; return; }
+
+  const withTiebreak = state.players.map(p=>{
+    const sb = p.opponents.reduce((sum,oid)=>{
+      const o = state.players.find(x=>x.id===oid);
+      return sum + (o ? o.points : 0);
+    }, 0);
+    return {...p, sb};
+  });
+  withTiebreak.sort((a,b)=> b.points - a.points || b.sb - a.sb || b.wins - a.wins);
+
+  let html = '<table class="standings"><thead><tr><th class="pos">#</th><th>Jogador</th><th>V-D</th><th class="pts">Pts</th></tr></thead><tbody>';
+  withTiebreak.forEach((p,i)=>{
+    html += `<tr><td class="pos">${i+1}</td><td>${escapeHtml(p.name)}${p.byes?' <span style="color:var(--gold);font-size:13px">(bye ' + p.byes + ')</span>':''}</td><td>${p.wins}-${p.losses}</td><td class="pts">${p.points}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+// ---------- HISTÓRICO ----------
+function renderHistory(){
+  const wrap = document.getElementById('history-wrap');
+  if(state.history.length===0){ wrap.innerHTML='<div class="empty">Nenhuma rodada encerrada ainda.</div>'; return; }
+  wrap.innerHTML='';
+  state.history.forEach(h=>{
+    const block = document.createElement('div');
+    block.className='hist-round';
+    let lines = h.pairings.map(p=>{
+      const winner = p.result==='a' ? p.aName : p.bName;
+      const label = `<span class="w">${winner}</span> venceu ${p.result==='a'?p.bName:p.aName}`;
+      return `<div class="hist-line"><span>${label}</span></div>`;
+    }).join('');
+    if(h.byeId) lines += `<div class="hist-line"><span>${escapeHtml(h.byeName)} — bye</span></div>`;
+    block.innerHTML = `<h3>Rodada ${h.round}</h3>${lines}`;
+    wrap.appendChild(block);
+  });
+}
+
+function renderHeader(){
+  const max = state.settings.maxRounds;
+  const roundLabel = state.currentRound > 0
+    ? 'Rodada ' + state.currentRound + (max ? ' de ' + max : '') + (state.roundActive ? ' — em andamento' : ' — encerrada')
+    : (max ? 'Sem rodada — ' + max + ' no total' : 'Ainda sem rodada');
+  document.getElementById('round-eyebrow').textContent = roundLabel;
+  document.getElementById('header-sub').textContent = state.players.length + ' jogador(es) na liga';
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+
+function renderAll(){
+  renderHeader();
+  renderPlayerList();
+  renderSuggestion();
+  renderRodada();
+  renderStandings();
+  renderHistory();
+}
+
+loadState();
+</script>
+</body>
+</html>
